@@ -35,6 +35,16 @@ docker compose logs --tail=80
 curl -fsS http://127.0.0.1:3774/api/auth/session
 ```
 
+### Optional GitHub sign-in
+
+GitHub sign-in is available when staging has a device-reachable HTTPS origin. Register a dedicated GitHub OAuth app with that origin as its homepage and `https://<staging-origin>/api/auth/github/callback` as its authorization callback URL. Configure the following values in the host-only staging `.env` file:
+
+- `SYNAPSE_GITHUB_ORIGIN` holds the exact HTTPS origin, without a path.
+- `SYNAPSE_GITHUB_CLIENT_ID` and `SYNAPSE_GITHUB_CLIENT_SECRET` come from the dedicated OAuth app.
+- `SYNAPSE_GITHUB_ACCOUNT_ID` is the numeric `id` returned for the approved account by the [GitHub user API](https://docs.github.com/en/rest/users/users#get-a-user). Use the account ID rather than its username.
+
+Keep the OAuth secret out of Git and shared logs. From the HTTPS staging address, a fresh browser should offer **Continue with GitHub**. Verify the approved account opens the workspace and an unapproved account receives no session. GitHub sign-in issues a standard Synapse browser session with the same access as standard pairing. Pairing remains available for recovery. Sign in separately to any provider you use for agent work.
+
 ### Pair the first browser
 
 Open staging in a separate browser profile. Use a local browser on the Docker host or an authorized SSH forward to reach the loopback port. From this directory on the Docker host, generate a one-time link:

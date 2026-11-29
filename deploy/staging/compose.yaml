@@ -4,6 +4,11 @@ services:
   synapse:
     image: "${SYNAPSE_STAGING_IMAGE:?Set a staging image reference}"
     platform: linux/amd64
+    environment:
+      SYNAPSE_GITHUB_ORIGIN: "${SYNAPSE_GITHUB_ORIGIN:-}"
+      SYNAPSE_GITHUB_CLIENT_ID: "${SYNAPSE_GITHUB_CLIENT_ID:-}"
+      SYNAPSE_GITHUB_CLIENT_SECRET: "${SYNAPSE_GITHUB_CLIENT_SECRET:-}"
+      SYNAPSE_GITHUB_ACCOUNT_ID: "${SYNAPSE_GITHUB_ACCOUNT_ID:-}"
     init: true
     restart: "no"
     ports:

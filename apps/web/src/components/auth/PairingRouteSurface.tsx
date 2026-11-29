@@ -45,7 +45,21 @@ export function PairingRouteSurface({
   const [credential, setCredential] = useState(autoPairToken ?? "");
   const [errorMessage, setErrorMessage] = useState(initialErrorMessage ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [githubEnabled, setGithubEnabled] = useState(false);
+  const [githubFailed] = useState(() => typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("github_signin") === "failed");
   const autoSubmitAttemptedRef = useRef(false);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discover server-configured login for this browser origin.
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/auth/github/status", { signal: controller.signal })
+      .then((response) => {
+        if (!controller.signal.aborted) setGithubEnabled(response.status === 204);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const submitCredential = async (nextCredential: string) => {
     setIsSubmitting(true);
@@ -91,9 +105,24 @@ export function PairingRouteSurface({
   return (
     <StandalonePage>
       <StandalonePageHeader
-        title={gt("Pair with this environment")}
-        description={describeAuthGate(auth.bootstrapMethods, messages)}
+        title={githubEnabled ? gt("Sign in to Synapse") : gt("Pair with this environment")}
+        description={githubEnabled
+          ? gt("Use your approved GitHub account, or enter a pairing token.")
+          : describeAuthGate(auth.bootstrapMethods, messages)}
       />
+
+      {githubEnabled ? (
+        <div className="mt-6 space-y-3">
+          <Button render={<a href="/api/auth/github/start" />}>
+            <T>Continue with GitHub</T>
+          </Button>
+          {githubFailed ? (
+            <Alert variant="error">
+              <AlertDescription><T>GitHub sign-in failed. Try again with the approved account.</T></AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
 
       <form className="mt-6 space-y-4" onSubmit={(event) => void handleSubmit(event)}>
         <div className="space-y-2">

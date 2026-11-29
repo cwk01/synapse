@@ -1,0 +1,23 @@
+services:
+  synapse-baseline:
+    build:
+      context: .
+    image: synapse-baseline:0.1.13
+    container_name: synapse-baseline
+    init: true
+    restart: unless-stopped
+    mem_limit: 4g
+    ports:
+      - "127.0.0.1:${SYNAPSE_PORT:-3773}:3773"
+    volumes:
+      - "${SYNAPSE_HOME:?Set SYNAPSE_HOME}:/home/node"
+      - "${SYNAPSE_WORKSPACE:?Set SYNAPSE_WORKSPACE}:/workspace"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

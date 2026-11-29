@@ -1,0 +1,11 @@
+# Baseline deployment (unmodified upstream)
+
+This is an initial, untested deployment recipe, not a customized Synapse release. The npm release is pinned to 0.1.13. Build verifies the executable can start; runtime compatibility must be checked on the host. No credentials, private memory or existing project mounts are required.
+
+Create dedicated empty persistent home and scratch workspace directories owned by UID/GID 1000 (the Node image user). Set SYNAPSE_HOME and SYNAPSE_WORKSPACE to those absolute host paths in a local .env file, and optionally SYNAPSE_PORT to an unused port. Never commit .env. Run docker compose config, docker compose build, docker compose up -d, docker compose logs --tail=100, and docker stats --no-stream synapse-baseline. Confirm t3 serve --help inside the image if startup fails.
+
+The origin is bound to host loopback only. If an existing tunnel process runs on the host or host network, point it to http://127.0.0.1:<port> only after creating a restrictive Cloudflare Access policy for the hostname. A bridge-network tunnel requires a separately verified private shared network; its localhost is not the host. Keep T3 pairing/auth enabled. Generate a pairing link with docker compose exec synapse-baseline t3 pair; treat it as a secret. If the link advertises localhost, use the supported remote pairing flow with the protected HTTPS origin. Never expose an unauthenticated route.
+
+Start with managed Codex sign-in in Settings > Providers, using the subscription if available. No additional credits or API keys by default. Test with a disposable Git repository, then verify browser reconnect, mobile access, and persistence after a controlled container restart. Restart interrupts active execution; do not promise automatic resumption. Do not attach production projects or MCP credentials until isolation and backups are validated. Use a stopped-service backup of the persistent home for the first restore test. Never run compose down -v or delete persistent directories.
+
+A 4 GiB hard ceiling is a provisional test limit; monitor OOM events and host headroom. Browser preview dependencies and additional provider CLIs are intentionally deferred. Do not disable browser sandboxing as a workaround. This is not a production-ready image.

@@ -1,0 +1,26 @@
+name: synapse-staging
+
+services:
+  synapse:
+    image: "${SYNAPSE_STAGING_IMAGE:?Set a staging image reference}"
+    platform: linux/amd64
+    init: true
+    restart: "no"
+    ports:
+      - "127.0.0.1:3774:3774"
+    volumes:
+      - home:/home/node
+      - workspace:/workspace
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  home:
+  workspace:

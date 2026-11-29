@@ -1,5 +1,7 @@
 # Synapse deployment requirements
 
+See the [staging runbook](../deploy/staging/README.md) for the source-built development image, isolated staging, and rollback. The [roadmap](synapse-roadmap.md) records baseline validation and project decisions.
+
 Start with an unmodified, pinned upstream server for baseline testing. Linux container, non-root user, dedicated persistent home and explicitly scoped workspace mounts. Do not mount the Docker socket or full host filesystem. Docker restart policy replaces systemd inside the container. Keep provider logins and server state persistent and protected. Verify binary compatibility, CLI options, UID/GID and data paths against the chosen release before writing the production image.
 
 Initial resource target: 4 GiB container budget, one active resource-intensive task, measured baseline and build peaks. Avoid hard limits without testing recovery. Build images off-host when practical. No additional database service required for baseline. Verify SQLite locking and durability on the chosen local filesystem; consistent backup via SQLite backup API or stopped service, with restore test. Persist provider credentials separately and encrypt backups.

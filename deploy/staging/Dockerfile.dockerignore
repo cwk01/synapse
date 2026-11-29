@@ -1,0 +1,11 @@
+.git
+.github
+.repos
+**/.env
+**/.env.*
+**/node_modules
+**/.vite-plus
+**/dist
+**/dist-electron
+**/.t3
+deploy

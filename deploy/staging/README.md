@@ -35,7 +35,19 @@ docker compose logs --tail=80
 curl -fsS http://127.0.0.1:3774/api/auth/session
 ```
 
-Use a separate browser profile for staging. The service binds to host loopback. Use a local browser or an authorized SSH forward to reach it. Keep upstream pairing enabled. Generate a staging-only pairing link with `docker compose exec synapse t3 pair` and handle it as a secret.
+### Pair the first browser
+
+Open staging in a separate browser profile. Use a local browser on the Docker host or an authorized SSH forward to reach the loopback port. From this directory on the Docker host, generate a one-time link:
+
+```sh
+docker compose exec synapse t3 pair --label "Staging browser"
+```
+
+Open the printed **Pairing URL** using the same origin that already reaches staging. If the printed origin differs, replace only the scheme, host and port. Keep the link's path and token intact. Treat the link as a password.
+
+### Add another device
+
+On a browser already paired with staging and authorized to manage access, choose **Settings → Sharing & access → Authorized clients → Create pairing link**. Open the new link on the device you want to add, using an address that device can reach. The same settings panel lets you review and revoke connected devices. An SSH forward on one computer only reaches staging from that computer.
 
 The Compose project creates its own named home and workspace volumes. The home holds application data and any staging provider sign-in. The workspace holds scratch projects. For acceptance, pair a browser and a phone through an approved access path, create a scratch thread and file, reconnect both clients, and recreate the container. Verify the thread, file, and staging sign-in survive. Check unauthenticated requests, WebSocket reconnect, and resource use with `docker compose stats --no-stream`. Stop staging when testing ends.
 

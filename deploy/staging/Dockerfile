@@ -20,7 +20,7 @@ WORKDIR /opt/synapse
 COPY --from=build /opt/synapse/node_modules ./node_modules
 COPY --from=build /opt/synapse/apps/server/node_modules ./apps/server/node_modules
 COPY --from=build /opt/synapse/apps/server/dist ./apps/server/dist
-COPY --from=build /opt/synapse/LICENSE /opt/synapse/NOTICE /opt/synapse/THIRD_PARTY_LICENSES.md ./
+COPY --from=build /opt/synapse/LICENSE /opt/synapse/TRADEMARK.md ./
 RUN printf '%s\n' '#!/bin/sh' 'exec node /opt/synapse/apps/server/dist/bin.mjs "$@"' > /usr/local/bin/t3 \
     && chmod 0755 /usr/local/bin/t3
 ENV HOME=/home/node T3CODE_PORT=3774

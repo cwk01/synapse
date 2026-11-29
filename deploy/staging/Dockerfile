@@ -5,7 +5,8 @@ RUN apt-get update \
 WORKDIR /opt/synapse
 COPY . .
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')" \
-    && pnpm --filter @t3tools/monorepo --filter 't3...' --filter '@t3tools/web...' install --frozen-lockfile
+    && pnpm --filter @t3tools/monorepo --filter 't3...' --filter '@t3tools/web...' \
+        --filter '@t3tools/scripts...' install --frozen-lockfile
 ARG APP_VERSION
 RUN test -n "$APP_VERSION" \
     && APP_VERSION="$APP_VERSION" pnpm exec vp run --filter t3 build \

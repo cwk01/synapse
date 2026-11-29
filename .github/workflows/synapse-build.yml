@@ -26,14 +26,17 @@ jobs:
     env:
       IMAGE: ghcr.io/cwk01/synapse
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            /*
-            !/.repos/
-            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
-          sparse-checkout-cone-mode: false
+      - name: Fetch the development source
+        run: |
+          # Vendored references contain gitlinks without top-level submodule metadata.
+          # Fetch the public repository directly so checkout never inspects submodules.
+          git init -q
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git sparse-checkout set --no-cone '/*' '!/.repos/' '!/apps/mobile/modules/t3-terminal/Vendor/**/*.a'
+          git -c submodule.recurse=false fetch --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git -c submodule.recurse=false checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test ! -e .repos
 
       - name: Build Linux x86-64 web and server
         run: |

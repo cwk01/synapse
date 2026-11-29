@@ -24,7 +24,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/cwk01/synapse
+      IMAGE: ghcr.io/cwk01/synapse-staging
     steps:
       - name: Fetch the development source
         run: |

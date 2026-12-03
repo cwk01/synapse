@@ -16,3 +16,15 @@
 - Keep shared MCP memory independent of the application and its conversation store.
 
 See the [staging runbook](../deploy/staging/README.md), [product standard](synapse-product-standard.md), [handoff design](synapse-orchestration.md), and [memory standard](synapse-memory.md).
+
+## Approved project routing and usage direction
+
+Project Properties is the first functional custom interface after a verified source-built staging image. Reuse existing project storage and shared contracts; preferences are server-owned, versioned and synchronized across devices. Start with explicit role selection and manual override before automatic classification.
+
+Default project role preferences: OpenAI (through Codex) for product design, UI/UX, writing, content, marketing, branding and independent review; Claude for software implementation and refactoring; either eligible provider for architecture, troubleshooting and technical documentation. These are configurable preferences, not hard constraints. Users may require a specific provider or allow eligible fallback. Never imply that consumer ChatGPT or Claude Chats features are provided by their coding harnesses.
+
+Design and writing outputs remain drafts until explicitly approved for implementation. The handoff records approved artifact revision, requirements, workspace and task state. Independent review is on demand by default; no automatic extra model call just to review every output. Deployment requires separate approval.
+
+Usage optimization is a cross-cutting requirement from the first routing implementation: deterministic local routing where practical; one provider per request by default; selective project-memory retrieval; compact relevant handoff context with source references; reuse compatible sessions; expose actual usage/reset metrics when supported; no automatic paid API fallback. Ambiguous or ineligible routes prompt for a choice rather than guessing or silently spending credits. Measure consumption where exposed; do not promise token savings.
+
+Sequence: verify staging build and rollback; brand and implement Workspace shell; persist Project Properties and scoped memory reads; explicit role routing and manual handoff; approval-gated design/content delivery; opt-in quota failover with single task ownership; selective memory maintenance and advanced collaboration. Acceptance requires persistence across devices, permission preservation, no duplicate executions, no fabricated usage, and tests for unsupported providers and unavailable quota.

@@ -4,7 +4,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 export default Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`
-    CREATE TABLE synapse_memory (
+    CREATE TABLE IF NOT EXISTS synapse_memory (
       id TEXT PRIMARY KEY,
       scope TEXT NOT NULL CHECK (scope IN ('personal', 'workspace', 'project', 'conversation')),
       scope_id TEXT NOT NULL,
@@ -22,15 +22,15 @@ export default Effect.gen(function* () {
     )
   `;
   yield* sql`
-    CREATE UNIQUE INDEX synapse_memory_approved_topic
+    CREATE UNIQUE INDEX IF NOT EXISTS synapse_memory_approved_topic
     ON synapse_memory (scope, scope_id, category, topic)
     WHERE status = 'approved' AND topic <> ''
   `;
   yield* sql`
-    CREATE INDEX synapse_memory_lookup ON synapse_memory (scope, scope_id, status, updated_at)
+    CREATE INDEX IF NOT EXISTS synapse_memory_lookup ON synapse_memory (scope, scope_id, status, updated_at)
   `;
   yield* sql`
-    CREATE TABLE synapse_memory_audit (
+    CREATE TABLE IF NOT EXISTS synapse_memory_audit (
       id INTEGER PRIMARY KEY,
       memory_id TEXT NOT NULL,
       scope TEXT NOT NULL,
@@ -41,5 +41,5 @@ export default Effect.gen(function* () {
       occurred_at TEXT NOT NULL
     )
   `;
-  yield* sql`CREATE INDEX synapse_memory_audit_scope ON synapse_memory_audit (scope, scope_id, id)`;
+  yield* sql`CREATE INDEX IF NOT EXISTS synapse_memory_audit_scope ON synapse_memory_audit (scope, scope_id, id)`;
 });

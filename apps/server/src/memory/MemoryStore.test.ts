@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { runMigrations } from "../persistence/Migrations.ts";
+import { runMemoryMigrations } from "./MemoryMigrations.ts";
 import { memoryStore } from "./MemoryStore.ts";
 
 it.layer(Layer.merge(NodeSqliteClient.layer({ filename: ":memory:" }), NodeCrypto.layer))(
@@ -15,8 +16,8 @@ it.layer(Layer.merge(NodeSqliteClient.layer({ filename: ":memory:" }), NodeCrypt
       "isolates targets, requires approval, prevents conflicting edits and retains deletion audit",
       () =>
         Effect.gen(function* () {
-          yield* runMigrations({ toMigrationInclusive: 120 });
           yield* runMigrations();
+          yield* runMemoryMigrations();
           const sql = yield* SqlClient.SqlClient;
           for (const projectId of ["project-a", "project-b"]) {
             yield* sql`INSERT INTO projection_projects

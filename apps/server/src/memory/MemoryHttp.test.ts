@@ -8,12 +8,15 @@ import { HttpRouter } from "effect/http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { runMigrations } from "../persistence/Migrations.ts";
+import { runMemoryMigrations } from "./MemoryMigrations.ts";
 import * as MemoryHttp from "./MemoryHttp.ts";
 
 it("requires management access and keeps preview read-only", async () => {
   const database = NodeSqliteClient.layer({ filename: ":memory:" });
   const dependencies = Layer.mergeAll(
-    Layer.effectDiscard(runMigrations()).pipe(Layer.provideMerge(database)),
+    Layer.effectDiscard(Effect.andThen(runMigrations(), runMemoryMigrations())).pipe(
+      Layer.provideMerge(database),
+    ),
     NodeCrypto.layer,
     Layer.mock(EnvironmentAuth.EnvironmentAuth)({
       authenticateHttpRequest: (request) => {

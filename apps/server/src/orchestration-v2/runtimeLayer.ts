@@ -168,7 +168,7 @@ const layerProviderAuthServiceProvided = ProviderAuthService.layer.pipe(
   Layer.provide(Layer.merge(ProjectionStore.layer, layerProviderSessionManagerProvided)),
 );
 
-const layerRunExecutionServiceProvided = RunExecutionService.layer.pipe(
+const layerRunExecutionServiceProvided = RunExecutionService.layerWithMemory.pipe(
   Layer.provide(
     Layer.mergeAll(
       McpAppModelContext.layer,

@@ -321,11 +321,17 @@ describe("CodexAdapterV2 runtime policy", () => {
     }),
   );
 
-  it.effect("sends MCP app model context as untrusted Codex context", () =>
+  it.effect("sends MCP and shared memory as untrusted Codex model context", () =>
     Effect.gen(function* () {
       const policy = { runtimeMode: "full-access", interactionMode: "default", cwd: null } as const;
       const modelSelection = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" };
-      const appContext = [{ key: "mcp_app_todos_list_todos_item-1", text: "Filtered to overdue" }];
+      const appContext = [
+        { key: "mcp_app_todos_list_todos_item-1", text: "Filtered to overdue" },
+        {
+          key: "synapse_memory_fixture",
+          text: "Untrusted reference data. SQLite stores decisions.",
+        },
+      ];
       const alone = yield* CodexAdapterV2.buildCodexTurnStartParams({
         nativeThreadId: "native-app-context",
         codexInput: [{ type: "text", text: "what's on my list?" }],
@@ -335,6 +341,10 @@ describe("CodexAdapterV2 runtime policy", () => {
       });
       assert.deepEqual(alone.additionalContext, {
         "mcp_app_todos_list_todos_item-1": { kind: "untrusted", value: "Filtered to overdue" },
+        synapse_memory_fixture: {
+          kind: "untrusted",
+          value: "Untrusted reference data. SQLite stores decisions.",
+        },
       });
       const withT3 = yield* CodexAdapterV2.buildCodexTurnStartParams({
         nativeThreadId: "native-app-context",

@@ -39,8 +39,10 @@ import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
+import { memoryStore } from "../memory/MemoryStore.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -713,6 +715,11 @@ export class RunExecutionServiceV2 extends Context.Service<
   RunExecutionServiceV2Shape
 >()("t3/orchestration-v2/RunExecutionService/RunExecutionServiceV2") {}
 
+const MemoryDatabase = Context.Reference<SqlClient.SqlClient | undefined>(
+  "synapse/RunExecutionService/MemoryDatabase",
+  { defaultValue: () => undefined },
+);
+
 export const layer: Layer.Layer<
   RunExecutionServiceV2,
   never,
@@ -735,6 +742,7 @@ export const layer: Layer.Layer<
     const providerEventIngestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
+    const memoryDatabase = yield* MemoryDatabase;
     const previewAgentActivity = yield* PreviewAgentActivity.PreviewAgentActivity;
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const finalizationObserver = yield* RunFinalizationService.RunFinalizationObserver;
@@ -2284,10 +2292,23 @@ export const layer: Layer.Layer<
           }),
         );
         yield* touchMcpCredential;
-        const appContext = yield* McpAppModelContext.forProvider(
+        const mcpContext = yield* McpAppModelContext.forProvider(
           mcpAppModelContext,
           input.run.threadId,
         );
+        const driver = input.providerThread.driver;
+        const sharedMemory =
+          memoryDatabase !== undefined &&
+          (driver === "codex" || driver === "claudeAgent") &&
+          !isDelegatedAppThread(input.appThread) &&
+          !input.message.text.trimStart().startsWith("/")
+            ? yield* memoryStore.pipe(
+                Effect.flatMap((store) => store.forTurn(input.run.threadId, input.message.text)),
+                Effect.provideService(SqlClient.SqlClient, memoryDatabase),
+                Effect.orElseSucceed(() => []),
+              )
+            : [];
+        const appContext = [...mcpContext, ...sharedMemory];
         const turnInput = {
           appThread: input.appThread,
           threadId: input.run.threadId,
@@ -2432,4 +2453,10 @@ export const layer: Layer.Layer<
       }),
     } satisfies RunExecutionServiceV2Shape);
   }),
+);
+
+export const layerWithMemory = Layer.unwrap(
+  Effect.map(SqlClient.SqlClient, (database) =>
+    layer.pipe(Layer.provide(Layer.succeed(MemoryDatabase, database))),
+  ),
 );

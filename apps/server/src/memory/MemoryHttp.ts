@@ -130,9 +130,9 @@ export const layer = HttpRouter.add(
     }
     return json({ error: "Unknown memory action." }, 400);
   }).pipe(
-    Effect.catchTag("MemoryError", (error) =>
-      Effect.succeed(json({ error: error.message }, error.status)),
-    ),
+    Effect.catchTags({
+      MemoryError: (error) => Effect.succeed(json({ error: error.message }, error.status)),
+    }),
     Effect.orElseSucceed(() => json({ error: "Memory storage is unavailable." }, 503)),
   ),
 );

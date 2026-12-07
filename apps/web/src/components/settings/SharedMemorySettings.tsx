@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useProjects, useThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { Button } from "../ui/button";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 interface Candidate {
   text: string;
@@ -85,9 +86,8 @@ export function SharedMemorySettings() {
       await operation();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : gt("Memory request failed."));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   function resetTarget() {
@@ -392,7 +392,10 @@ export function SharedMemorySettings() {
               {history.map((event) => (
                 <li key={event.id}>
                   {event.occurred_at} · {event.action} ·{" "}
-                  <span title={event.actor}>{event.actor.slice(0, 8)}</span>
+                  <Tooltip>
+                    <TooltipTrigger render={<span />}>{event.actor.slice(0, 8)}</TooltipTrigger>
+                    <TooltipPopup>{event.actor}</TooltipPopup>
+                  </Tooltip>
                 </li>
               ))}
             </ol>

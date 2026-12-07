@@ -5,7 +5,7 @@ export const isImportFormat = (value: unknown): value is ImportFormat =>
 
 export const MAX_IMPORT_SIZE = 2_000_000;
 export const MAX_ENTRY_SIZE = 4_000;
-export const MAX_CANDIDATES = 100;
+const MAX_CANDIDATES = 100;
 
 export function looksLikeCredential(text: string): boolean {
   return /-----BEGIN [^-\r\n]*PRIVATE KEY-----|\b(?:sk-[\w-]{16,}|gh[pousr]_[\w]{20,}|github_pat_[\w]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[baprs]-[\w-]{12,}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,})\b|\b(?:bearer|basic)\s+[\w.+/=:-]{12,}|(?:password|passwd|aws_secret_access_key|api[_ -]?key|client[_ -]?secret|access[_ -]?token|refresh[_ -]?token|authorization)\s*["']?\s*[:=]\s*["']?\S+|:\/\/[^\s/@]+:[^\s/@]+@/i.test(

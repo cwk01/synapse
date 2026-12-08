@@ -5,6 +5,7 @@ import { describe, it } from "vite-plus/test";
 
 import {
   buildCodexAdditionalContext,
+  buildCodexWorkingStyleContext,
   CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES,
 } from "./CodexDeveloperInstructions.ts";
 
@@ -76,6 +77,34 @@ describe("Codex device context", () => {
     NodeAssert.ok(tools(true).includes(T3_CODE_DEVICE_TOOL_INSTRUCTIONS));
     NodeAssert.ok(!tools(true).includes("ToolSearch"));
     NodeAssert.ok(!tools(false).includes("## T3 Code devices"));
+  });
+});
+
+describe("buildCodexWorkingStyleContext", () => {
+  it("splits long text by line into entries under the per-entry cap, keeping every line", () => {
+    const lines = Array.from({ length: 300 }, (_, i) => `Rule ${i}: write plainly é`);
+    const entries = Object.entries(buildCodexWorkingStyleContext(lines.join("\n")));
+
+    NodeAssert.ok(entries.length > 1);
+    NodeAssert.deepEqual(
+      entries.map(([key]) => key),
+      entries.map((_, i) => `synapse_working_style_${String(i + 1).padStart(2, "0")}`),
+    );
+    for (const [, entry] of entries) {
+      NodeAssert.equal(entry.kind, "application");
+      NodeAssert.ok(Buffer.byteLength(entry.value) <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES);
+    }
+    NodeAssert.equal(entries.map(([, entry]) => entry.value).join("\n"), lines.join("\n"));
+  });
+
+  it("cuts a single over-long line at a character boundary", () => {
+    const line = "é".repeat(CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES);
+    const values = Object.values(buildCodexWorkingStyleContext(line)).map((entry) => entry.value);
+
+    NodeAssert.equal(values.join(""), line);
+    for (const value of values) {
+      NodeAssert.ok(Buffer.byteLength(value) <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES);
+    }
   });
 });
 

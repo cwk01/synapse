@@ -163,6 +163,7 @@ import { threadEnvironment } from "../state/threads";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../state/olderSettledShelf";
 import { useThreadSearch } from "../state/queries";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
+import { handOffToNewChat } from "../lib/synapseHandoff";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
@@ -2784,6 +2785,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canShareWithGuestAtom(threadRef.environmentId),
               ),
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+              canHandOff: thread.projectId != null,
               canRename: !fromSearch,
               supports: {
                 settlement: configLoaded,
@@ -2833,6 +2835,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 environmentId: threadRef.environmentId,
                 projectId: thread.projectId,
               });
+            return;
+          case "hand-off":
+            if (isMobile) setOpenMobile(false);
+            if (thread.projectId != null) {
+              await handOffToNewChat({ ...thread, projectId: thread.projectId }, handleNewThread);
+            }
             return;
           case "new-thread-on-branch": {
             if (isMobile) setOpenMobile(false);

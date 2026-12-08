@@ -110,6 +110,8 @@ import {
   type PullRequestRef,
   WS_METHODS,
   WsRpcGroup,
+  SynapseHandoffError,
+  SynapseMcpServerError,
 } from "@t3tools/contracts";
 import {
   HttpRouter,
@@ -125,6 +127,9 @@ import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
+import { draftHandoff } from "./memory/HandoffDraft.ts";
+import * as SynapseMcpServers from "./synapseMcp/SynapseMcpServers.ts";
+import * as TextGeneration from "./textGeneration/TextGeneration.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
 import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
@@ -1475,6 +1480,8 @@ export const layerWsRpc = (
         | ServerSettings.ServerSettingsService
         | DocumentText.DocumentText
       >();
+      // Optional so transport tests can build this layer without a text generation stack.
+      const textGeneration = yield* Effect.serviceOption(TextGeneration.TextGeneration);
       const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
       const projectStore = yield* ProjectStore.ProjectStoreV2;
       const projectService = yield* ProjectService.ProjectService;
@@ -2714,6 +2721,37 @@ export const layerWsRpc = (
             }),
           };
         }),
+        [WS_METHODS.synapseHandoffsDraft]: (input) =>
+          Option.isNone(textGeneration)
+            ? Effect.fail(new SynapseHandoffError({ message: "Text generation is unavailable." }))
+            : draftHandoff(input.threadId).pipe(
+                Effect.provide(intakeContext),
+                Effect.provideService(TextGeneration.TextGeneration, textGeneration.value),
+              ),
+        [WS_METHODS.synapseMcpServersList]: () =>
+          serverSettings.getSettings.pipe(
+            Effect.flatMap(SynapseMcpServers.list),
+            Effect.catchTags({
+              ServerSettingsError: () =>
+                Effect.fail(new SynapseMcpServerError({ message: "Settings are unavailable." })),
+            }),
+          ),
+        [WS_METHODS.synapseMcpServersAdd]: (input) =>
+          serverSettings.getSettings.pipe(
+            Effect.flatMap((settings) => SynapseMcpServers.add(settings, input)),
+            Effect.catchTags({
+              ServerSettingsError: () =>
+                Effect.fail(new SynapseMcpServerError({ message: "Settings are unavailable." })),
+            }),
+          ),
+        [WS_METHODS.synapseMcpServersRemove]: (input) =>
+          serverSettings.getSettings.pipe(
+            Effect.flatMap((settings) => SynapseMcpServers.remove(settings, input.name)),
+            Effect.catchTags({
+              ServerSettingsError: () =>
+                Effect.fail(new SynapseMcpServerError({ message: "Settings are unavailable." })),
+            }),
+          ),
         [WS_METHODS.mcpAppsCallTool]: (input) => mcpAppRequests.callTool(input),
         [WS_METHODS.mcpAppsToolInfo]: (input) => mcpAppRequests.toolInfo(input),
         [WS_METHODS.mcpAppsUpdateModelContext]: (input) => mcpAppRequests.updateModelContext(input),

@@ -375,6 +375,23 @@ describe("ClaudeAdapterV2 native resume history", () => {
 });
 
 describe("ClaudeAdapterV2 runtime query policy", () => {
+  it("appends the Synapse working style to Claude's system prompt", () => {
+    const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "working-style-thread",
+      resume: false,
+      cwd: "/workspace",
+      workingStyle: "<working_style>\nNo em dashes.\n</working_style>",
+    });
+    const systemPrompt = options.systemPrompt;
+    assert.ok(
+      typeof systemPrompt === "object" &&
+        !Array.isArray(systemPrompt) &&
+        systemPrompt.type === "preset" &&
+        systemPrompt.append?.endsWith("<working_style>\nNo em dashes.\n</working_style>"),
+    );
+  });
+
   it.each([
     "-- --thinking-display omitted",
     "--thinking-display summarized -- --thinking-display omitted",
@@ -7927,7 +7944,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   );
 
   // regression: #38284 an MCP app's update-model-context note must reach Claude's next turn
-  it.effect("sends MCP app model context with the next Claude turn", () =>
+  it.effect("sends MCP and shared memory model context with the next Claude turn", () =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarnessWithOptions({
         close: (sdkMessages) => Queue.shutdown(sdkMessages),
@@ -7945,7 +7962,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             text: "What did the app report?",
             attachments: [],
           }),
-          appContext: [{ key: "mcp_app_item-1", text: note, updatedAt: noteSetAt }],
+          appContext: [
+            { key: "mcp_app_item-1", text: note, updatedAt: noteSetAt },
+            {
+              key: "synapse_memory_fixture",
+              text: "Untrusted reference data. SQLite stores decisions.",
+            },
+          ],
         });
         return lastOffered();
       });
@@ -7983,7 +8006,12 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         yield* Queue.take(harness.terminalReceipts);
       });
 
-      assert.include(yield* runTurn(0, "Created Jira issue PROJ-42"), "PROJ-42");
+      const firstTurn = yield* runTurn(0, "Created Jira issue PROJ-42");
+      assert.include(firstTurn, "PROJ-42");
+      assert.include(
+        firstTurn,
+        "<external_synapse_memory_fixture>Untrusted reference data. SQLite stores decisions.</external_synapse_memory_fixture>",
+      );
       // A turn that does not complete may not have put the note in Claude's history.
       yield* harness.runtime.interruptTurn({
         providerThread: harness.providerThread,

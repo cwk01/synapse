@@ -461,6 +461,17 @@ import {
   ScheduledTaskUpsertInput,
   ScheduledTaskMutationResult,
 } from "./scheduledTask.ts";
+import {
+  SynapseHandoffDraft,
+  SynapseHandoffDraftInput,
+  SynapseHandoffError,
+} from "./synapseHandoff.ts";
+import {
+  SynapseMcpServerAddInput,
+  SynapseMcpServerError,
+  SynapseMcpServerList,
+  SynapseMcpServerRemoveInput,
+} from "./synapseMcpServers.ts";
 import { SecretRequestAnswerInput, SecretRequestError } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
 import {
@@ -654,6 +665,11 @@ export const WS_METHODS = {
   workflowsGetDefinition: "workflows.getDefinition",
   workflowsSaveDefinition: "workflows.saveDefinition",
   workflowsDeleteDefinition: "workflows.deleteDefinition",
+
+  synapseHandoffsDraft: "synapseHandoffs.draft",
+  synapseMcpServersList: "synapseMcpServers.list",
+  synapseMcpServersAdd: "synapseMcpServers.add",
+  synapseMcpServersRemove: "synapseMcpServers.remove",
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   scheduledTasksUpsert: "scheduledTasks.upsert",
@@ -2418,6 +2434,32 @@ const WsScheduledTasksSubscribeRpc = Rpc.make(WS_METHODS.scheduledTasksSubscribe
   stream: true,
 });
 
+const WsSynapseHandoffsDraftRpc = Rpc.make(WS_METHODS.synapseHandoffsDraft, {
+  payload: SynapseHandoffDraftInput,
+  success: SynapseHandoffDraft,
+  error: Schema.Union([SynapseHandoffError, EnvironmentAuthorizationError]),
+});
+
+const synapseMcpServerErrors = Schema.Union([SynapseMcpServerError, EnvironmentAuthorizationError]);
+
+const WsSynapseMcpServersListRpc = Rpc.make(WS_METHODS.synapseMcpServersList, {
+  payload: Schema.Struct({}),
+  success: SynapseMcpServerList,
+  error: synapseMcpServerErrors,
+});
+
+const WsSynapseMcpServersAddRpc = Rpc.make(WS_METHODS.synapseMcpServersAdd, {
+  payload: SynapseMcpServerAddInput,
+  success: SynapseMcpServerList,
+  error: synapseMcpServerErrors,
+});
+
+const WsSynapseMcpServersRemoveRpc = Rpc.make(WS_METHODS.synapseMcpServersRemove, {
+  payload: SynapseMcpServerRemoveInput,
+  success: SynapseMcpServerList,
+  error: synapseMcpServerErrors,
+});
+
 const WsScheduledTasksUpsertRpc = Rpc.make(WS_METHODS.scheduledTasksUpsert, {
   payload: ScheduledTaskUpsertInput,
   success: ScheduledTaskMutationResult,
@@ -2505,6 +2547,10 @@ export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthori
 ) {}
 
 export const WsRpcGroup = RpcGroup.make(
+  WsSynapseHandoffsDraftRpc,
+  WsSynapseMcpServersListRpc,
+  WsSynapseMcpServersAddRpc,
+  WsSynapseMcpServersRemoveRpc,
   WsIssuesListRpc,
   WsIssuesDetailRpc,
   WsIssuesCommentsRpc,

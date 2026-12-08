@@ -51,6 +51,7 @@ import {
 import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
+import { handOffToNewChat } from "../lib/synapseHandoff";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
@@ -153,6 +154,7 @@ export function useThreadActionMenu(input: {
       snoozePresets,
       canShareWithGuest,
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+      canHandOff: thread.projectId != null,
     });
     const run = async (action: ThreadActionMenuId) => {
       const api = readLocalApi();
@@ -214,6 +216,11 @@ export function useThreadActionMenu(input: {
           });
           return;
         }
+        case "hand-off":
+          if (thread.projectId != null) {
+            await handOffToNewChat({ ...thread, projectId: thread.projectId }, handleNewThread);
+          }
+          return;
         case "new-thread-on-branch": {
           const result = await settlePromise(() =>
             handleNewThread(scopeProjectRef(threadRef.environmentId, thread.projectId), {

@@ -84,6 +84,15 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.map((item) => item.id)).not.toContain("mark-unread");
   });
 
+  it.each([
+    ["for a project thread an operator can run", { canHandOff: true }, true],
+    ["for a thread outside any project", { canHandOff: false }, false],
+    ["without permission to run threads", { canHandOff: true, canOperate: false }, false],
+  ])("offers hand off to a new chat %s", (_, overrides, offered) => {
+    const items = buildThreadActionMenuItems({ ...baseState, ...overrides });
+    expect(items.map((item) => item.id).includes("hand-off")).toBe(offered);
+  });
+
   it("disables only rename where no inline title editor exists", () => {
     const items = buildThreadActionMenuItems({ ...baseState, canRename: false });
     expect(items.filter((item) => item.disabled).map((item) => item.id)).toEqual(["rename"]);

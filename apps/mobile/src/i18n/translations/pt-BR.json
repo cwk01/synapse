@@ -5769,5 +5769,12 @@
   "5d9bc70d1cb3b596": "{count} máquinas estão quase sem espaço em disco",
   "7bb6d3c4fe5cea0f": "{count} máquinas estão sobrecarregadas",
   "b48a4b390016a4f0": "Usando {usage} enquanto a memória deixa os agentes lentos. Pará-lo ajuda os demais.",
-  "0d23483df1d6fc87": "Usando {usage} enquanto esta máquina está sobrecarregada. Pará-lo ajuda os demais."
+  "0d23483df1d6fc87": "Usando {usage} enquanto esta máquina está sobrecarregada. Pará-lo ajuda os demais.",
+  "0dacfa40a5cba9c0": "Something went wrong.",
+  "724baefb1716842b": "MCP servers",
+  "d061d597f00d9c3d": "Refresh MCP servers",
+  "9af286baa6df13cb": "Show MCP servers",
+  "2e96f3158ae3c5d4": "Servers here reach both Claude and Codex. Add new ones on web or desktop.",
+  "b1a2f9a84a332fae": "Runs a local command",
+  "4e5743dd505a036a": "No MCP servers yet."
 }

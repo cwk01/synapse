@@ -2089,6 +2089,22 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:check-otlp-endpoint",
       tag: WS_METHODS.serverCheckOtlpEndpoint,
     }),
+    draftSynapseHandoff: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-handoff:draft",
+      tag: WS_METHODS.synapseHandoffsDraft,
+    }),
+    listSynapseMcpServers: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-mcp-servers:list",
+      tag: WS_METHODS.synapseMcpServersList,
+    }),
+    addSynapseMcpServer: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-mcp-servers:add",
+      tag: WS_METHODS.synapseMcpServersAdd,
+    }),
+    removeSynapseMcpServer: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-mcp-servers:remove",
+      tag: WS_METHODS.synapseMcpServersRemove,
+    }),
     checkSecretSource: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:check-secret-source",
       tag: WS_METHODS.serverCheckSecretSource,

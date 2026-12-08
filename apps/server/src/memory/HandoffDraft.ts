@@ -6,10 +6,13 @@ import {
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Predicate from "effect/Predicate";
+import * as Schema from "effect/Schema";
 
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+
+const isSynapseHandoffError = Schema.is(SynapseHandoffError);
 
 /** Keeps the request small and cheap; the newest turns matter most for "where we are". */
 const TRANSCRIPT_MAX_CHARS = 24_000;
@@ -96,7 +99,7 @@ export const draftHandoff = Effect.fn("SynapseHandoff.draft")(
     }),
   ),
   Effect.mapError((cause) =>
-    cause instanceof SynapseHandoffError
+    isSynapseHandoffError(cause)
       ? cause
       : new SynapseHandoffError({
           message: "Couldn't draft the handoff. Check the text generation model in Settings.",

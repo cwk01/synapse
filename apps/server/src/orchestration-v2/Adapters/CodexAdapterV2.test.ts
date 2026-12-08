@@ -361,6 +361,21 @@ describe("CodexAdapterV2 runtime policy", () => {
       assert.isDefined(withT3.additionalContext?.["t3_code_runtime"]);
     }),
   );
+
+  it.effect("sends the Synapse working style as application context, without T3 tools too", () =>
+    Effect.gen(function* () {
+      const params = yield* CodexAdapterV2.buildCodexTurnStartParams({
+        nativeThreadId: "native-working-style",
+        codexInput: [{ type: "text", text: "draft the email" }],
+        runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: null },
+        modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
+        workingStyle: "No em dashes.",
+      });
+      assert.deepEqual(params.additionalContext, {
+        synapse_working_style_01: { kind: "application", value: "No em dashes." },
+      });
+    }),
+  );
 });
 
 describe("CodexAdapterV2 native protocol logging", () => {

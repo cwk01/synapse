@@ -60,3 +60,33 @@ export function buildCodexAdditionalContext(
     ...(tools ? { t3_code_tools: { kind: "application", value: tools } } : {}),
   };
 }
+
+/** The user's Synapse working style, split by line into entries that fit Codex's per-entry cap. */
+export function buildCodexWorkingStyleContext(
+  text: string,
+): Record<string, V2TurnStartParams__AdditionalContextEntry> {
+  const chunks: string[] = [];
+  let current = "";
+  for (const line of text.split("\n")) {
+    const next = current === "" ? line : `${current}\n${line}`;
+    if (Buffer.byteLength(next) <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES) {
+      current = next;
+      continue;
+    }
+    if (current !== "") chunks.push(current);
+    current = line;
+    while (Buffer.byteLength(current) > CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES) {
+      const head = Buffer.from(current).subarray(0, CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES);
+      const cut = new TextDecoder().decode(head).replace(/\uFFFD$/u, "");
+      chunks.push(cut);
+      current = current.slice(cut.length);
+    }
+  }
+  if (current !== "") chunks.push(current);
+  return Object.fromEntries(
+    chunks.map((value, index) => [
+      `synapse_working_style_${String(index + 1).padStart(2, "0")}`,
+      { kind: "application" as const, value },
+    ]),
+  );
+}

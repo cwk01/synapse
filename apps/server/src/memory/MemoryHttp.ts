@@ -6,6 +6,7 @@ import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { isImportFormat, MAX_IMPORT_SIZE, normalizeMemory, previewImport } from "./MemoryImport.ts";
 import { categories, memoryError, memoryStore, scopes, type Target } from "./MemoryStore.ts";
+import { styleChanges, undoStyleChange } from "./WorkingStyle.ts";
 
 const json = (value: unknown, status = 200) =>
   HttpServerResponse.text(JSON.stringify(value), {
@@ -38,6 +39,13 @@ export const layer = HttpRouter.add(
     }
 
     const input = body.value as Record<string, unknown>;
+    if (input.action === "styleChanges") return json({ changes: yield* styleChanges() });
+    if (input.action === "styleUndo") {
+      if (typeof input.id !== "number" || !Number.isSafeInteger(input.id)) {
+        return json({ error: "Choose a change." }, 400);
+      }
+      return json(yield* undoStyleChange(input.id));
+    }
     const scope = scopes.find((candidate) => candidate === input.scope);
     const category = categories.find((candidate) => candidate === input.category);
     if (!scope) return json({ error: "Choose a memory scope." }, 400);

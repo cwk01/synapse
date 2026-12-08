@@ -8,6 +8,7 @@ import { HttpRouter } from "effect/http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { runMigrations } from "../persistence/Migrations.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import { runMemoryMigrations } from "./MemoryMigrations.ts";
 import * as MemoryHttp from "./MemoryHttp.ts";
 
@@ -18,6 +19,7 @@ it("requires management access and keeps preview read-only", async () => {
       Layer.provideMerge(database),
     ),
     NodeCrypto.layer,
+    ServerSettings.layerTest(),
     Layer.mock(EnvironmentAuth.EnvironmentAuth)({
       authenticateHttpRequest: (request) => {
         const token = request.headers.authorization;

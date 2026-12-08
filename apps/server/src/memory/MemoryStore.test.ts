@@ -83,5 +83,32 @@ it.layer(Layer.merge(NodeSqliteClient.layer({ filename: ":memory:" }), NodeCrypt
           assert.deepEqual(yield* store.audit(other, first!.id), []);
         }),
     );
+
+    it.effect(
+      "saves what a chat remembers to its own project, approved, and lets it be deleted",
+      () =>
+        Effect.gen(function* () {
+          const store = yield* memoryStore;
+          const project = { scope: "project", scopeId: "project-a" } as const;
+          const note = "Deploys go through the staging container first.";
+          assert.deepEqual(yield* store.remember("project-a-thread", "fact", note), {
+            saved: true,
+          });
+          assert.deepEqual(yield* store.remember("project-a-thread", "fact", note), {
+            saved: false,
+          });
+          assert.lengthOf(yield* store.forTurn("project-a-thread", "staging deploys"), 1);
+          assert.deepEqual(yield* store.forTurn("project-b-thread", "staging deploys"), []);
+          const saved = (yield* store.list(project, "")).find(({ text }) => text === note);
+          assert.strictEqual(saved?.source, "chat");
+          assert.strictEqual(
+            (yield* Effect.result(store.remember("project-a-thread", "fact", "password: hunter22")))
+              ._tag,
+            "Failure",
+          );
+          yield* store.review(project, "owner", saved!.id, 1, { action: "delete" });
+          assert.deepEqual(yield* store.forTurn("project-a-thread", "staging deploys"), []);
+        }),
+    );
   },
 );

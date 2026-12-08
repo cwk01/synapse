@@ -29,7 +29,7 @@ interface AuditEvent {
   occurred_at: string;
 }
 
-async function requestMemory<T>(input: Record<string, unknown>): Promise<T> {
+export async function requestMemory<T>(input: Record<string, unknown>): Promise<T> {
   const response = await fetch("/api/synapse/memory", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

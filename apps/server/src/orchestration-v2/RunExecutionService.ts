@@ -44,6 +44,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import { memoryStore } from "../memory/MemoryStore.ts";
+import { workingStyleInstructions } from "../memory/WorkingStyle.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -2319,6 +2320,15 @@ export const layer: Layer.Layer<
               )
             : [];
         const appContext = [...mcpContext, ...sharedMemory];
+        const workingStyle =
+          driver === "codex" || driver === "claudeAgent"
+            ? workingStyleInstructions(
+                yield* serverSettings.getSettings.pipe(
+                  Effect.map((settings) => settings.synapseWorkingStyle),
+                  Effect.orElseSucceed(() => ""),
+                ),
+              )
+            : undefined;
         const turnInput = {
           appThread: input.appThread,
           threadId: input.run.threadId,
@@ -2340,6 +2350,7 @@ export const layer: Layer.Layer<
           modelSelection: input.modelSelection,
           runtimePolicy: input.runtimePolicy,
           ...(appContext.length === 0 ? {} : { appContext }),
+          ...(workingStyle === undefined ? {} : { workingStyle }),
         };
         // Check after the context read: ingestion can settle the run while
         // it awaits. A failed ownership read fails the start below.

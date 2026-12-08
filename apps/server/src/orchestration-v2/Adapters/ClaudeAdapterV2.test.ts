@@ -375,6 +375,23 @@ describe("ClaudeAdapterV2 native resume history", () => {
 });
 
 describe("ClaudeAdapterV2 runtime query policy", () => {
+  it("appends the Synapse working style to Claude's system prompt", () => {
+    const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "working-style-thread",
+      resume: false,
+      cwd: "/workspace",
+      workingStyle: "<working_style>\nNo em dashes.\n</working_style>",
+    });
+    const systemPrompt = options.systemPrompt;
+    assert.ok(
+      typeof systemPrompt === "object" &&
+        !Array.isArray(systemPrompt) &&
+        systemPrompt.type === "preset" &&
+        systemPrompt.append?.endsWith("<working_style>\nNo em dashes.\n</working_style>"),
+    );
+  });
+
   it.each([
     "-- --thinking-display omitted",
     "--thinking-display summarized -- --thinking-display omitted",

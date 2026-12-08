@@ -4,7 +4,9 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { looksLikeCredential, MAX_ENTRY_SIZE, normalizeMemory } from "./MemoryImport.ts";
+import { looksLikeCredential } from "@t3tools/contracts";
+
+import { MAX_ENTRY_SIZE, normalizeMemory } from "./MemoryImport.ts";
 
 const commonWords = new Set([
   "and",
@@ -140,11 +142,7 @@ export const memoryStore = Effect.gen(function* () {
         let created = 0;
         for (const candidate of candidates) {
           const { text, reference } = candidate;
-          if (
-            !text.trim() ||
-            text.length > MAX_ENTRY_SIZE ||
-            looksLikeCredential(text.normalize("NFKC"))
-          ) {
+          if (!text.trim() || text.length > MAX_ENTRY_SIZE || looksLikeCredential(text)) {
             return yield* memoryError("Review the entry for credentials or excessive length.");
           }
           const id = yield* random.uuidV4();
@@ -189,7 +187,7 @@ export const memoryStore = Effect.gen(function* () {
             !text ||
             text.length > MAX_ENTRY_SIZE ||
             topic.length > 120 ||
-            looksLikeCredential(`${text}\n${topic}`.normalize("NFKC"))
+            looksLikeCredential(`${text}\n${topic}`)
           ) {
             return yield* memoryError("Review the entry for credentials or excessive length.");
           }
@@ -216,6 +214,38 @@ export const memoryStore = Effect.gen(function* () {
         }
         yield* appendAudit(target, id, actor, change.action, revision + 1);
         return { revision: revision + 1 };
+      }),
+    );
+  });
+
+  /** A chat saves what it learned straight to its project's approved memory; the user can delete it. */
+  const remember = Effect.fn("SynapseMemory.remember")(function* (
+    threadId: string,
+    category: Category,
+    text: string,
+  ) {
+    const value = text.trim();
+    if (!value || value.length > MAX_ENTRY_SIZE || looksLikeCredential(value)) {
+      return yield* memoryError("Give a short note without passwords, keys or tokens.");
+    }
+    const [thread] = yield* sql<{ readonly project_id: string }>`
+      SELECT project_id FROM orchestration_v2_projection_threads
+      WHERE thread_id = ${threadId} AND deleted_at IS NULL`;
+    if (!thread) return yield* memoryError("Conversation not found.", 404);
+    const target: Target = { scope: "project", scopeId: thread.project_id };
+    return yield* sql.withTransaction(
+      Effect.gen(function* () {
+        yield* verifyTarget(target);
+        const id = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+        const actor = `chat:${threadId}`;
+        const rows = yield* sql`INSERT INTO synapse_memory
+          (id, scope, scope_id, category, topic, text, normalized, status, source, source_ref, actor, updated_at)
+          VALUES (${id}, 'project', ${target.scopeId}, ${category}, '', ${value},
+            ${normalizeMemory(value)}, 'approved', 'chat', ${threadId}, ${actor},
+            ${DateTime.formatIso(yield* DateTime.now)})
+          ON CONFLICT (scope, scope_id, category, normalized) DO NOTHING RETURNING id`;
+        if (rows.length > 0) yield* appendAudit(target, id, actor, "remembered", 1);
+        return { saved: rows.length > 0 };
       }),
     );
   });
@@ -272,5 +302,5 @@ export const memoryStore = Effect.gen(function* () {
       }));
   });
 
-  return { verifyTarget, list, duplicates, audit, propose, review, forTurn };
+  return { verifyTarget, list, duplicates, audit, propose, review, remember, forTurn };
 });

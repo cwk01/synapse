@@ -610,6 +610,8 @@ export interface ProviderAdapterV2TurnInput {
     /** ISO time the note was last set, so a resent note reads as earlier state, not news. */
     readonly updatedAt?: string;
   }>;
+  /** Synapse working style the user wrote; adapters send it with their own instructions. */
+  readonly workingStyle?: string;
 }
 
 export type ProviderAdapterV2ResumeTurnInput = Omit<

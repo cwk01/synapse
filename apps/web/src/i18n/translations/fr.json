@@ -13204,5 +13204,54 @@
   "aba29e77e52bca46": "Delete",
   "9bd5d4e3680d4539": "Hand off to new chat",
   "09000e870609642c": "Drafting handoff…",
-  "1c0872111e3ea8ce": "Couldn't draft the handoff"
+  "1c0872111e3ea8ce": "Couldn't draft the handoff",
+  "6ed089a36e955181": "Text to import",
+  "507c32bec6b084d9": "Upload a file",
+  "9df8cc94a0dee7d7": "Working style",
+  "7eb86b808d7290b0": "Write plainly. No em dashes. Ask before any commit or push. Sentence case headings.",
+  "2a82f3c75fa4beae": "Working style",
+  "189118d91643e2d1": "How you want Claude and Codex to work and write. Both get it in every chat on this server, after the app's own instructions. Codex uses changes on the next message, Claude in new chats.",
+  "421272724352aed6": "Review the imported text. It replaces your current working style when you save.",
+  "68bce64b0624f81e": [
+    "Left out ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " lines that look like passwords, keys or tokens and ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " lines with an email address or phone number."
+  ],
+  "363ac1c2199dca29": "Use this text",
+  "1bc84f8da6807ad4": "Back",
+  "f8089b3fd7966d89": "Paste your preferences or memory from Claude, or upload a Markdown or text file such as preferences.md.",
+  "63f4cd0c53297dd6": "Preview",
+  "259697bd9133cf96": "Import from Claude",
+  "5c4ef8fc3adffc8c": "Clear",
+  "6b61be276db080da": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " characters"
+  ],
+  "f46173c051a0e930": "Remove the password, key or token before saving.",
+  "e13113c41395f4d7": "Shorten the text to save it.",
+  "3c3d2af61c911ff0": "Claude and Codex add to your working style and project memory when you tell them a lasting preference or fact. Undo a change here. Delete a project note under Shared memory.",
+  "eedcb52612a62c97": "Show changes from chats",
+  "cd982aea4124ec4e": "No chat has changed your working style yet.",
+  "eb2762ced90b31fa": "Undone",
+  "f510356291976f4f": "Undo"
 }

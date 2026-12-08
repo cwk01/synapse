@@ -31,13 +31,28 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))("Synapse memory migra
       const ledger = yield* sql<{ readonly name: string }>`SELECT name FROM synapse_sql_migrations`;
       assert.deepStrictEqual(
         ledger.map(({ name }) => name),
-        ["SynapseMemory"],
+        ["SynapseMemory", "SynapseWorkingStyleChanges"],
       );
       const rows = yield* sql<{ readonly id: string }>`SELECT id FROM synapse_memory`;
       assert.deepStrictEqual(
         rows.map(({ id }) => id),
         ["kept"],
       );
+    }),
+  );
+
+  it.effect("adds the working style history to a preview database that recorded id 2", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`DELETE FROM synapse_sql_migrations WHERE migration_id = 3`;
+      yield* sql`DROP TABLE synapse_working_style_changes`;
+      yield* sql`INSERT INTO synapse_sql_migrations (migration_id, name) VALUES (2, 'SynapseHandoffs')`;
+
+      yield* runMemoryMigrations();
+
+      const tables = yield* sql`SELECT name FROM sqlite_master
+        WHERE type = 'table' AND name = 'synapse_working_style_changes'`;
+      assert.strictEqual(tables.length, 1);
     }),
   );
 });

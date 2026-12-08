@@ -5,6 +5,7 @@ import { msg } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
+  | "hand-off"
   | "find"
   | "new-thread-on-branch"
   | "filter-by-project"
@@ -24,7 +25,6 @@ export type ThreadActionMenuId =
   | "regenerate-title"
   | "mark-unread"
   | "share-guest"
-  | "create-handoff"
   | "copy"
   | "copy-path"
   | "copy-branch"
@@ -95,6 +95,8 @@ export function buildDraftActionMenuItems(
 }
 
 export interface ThreadActionMenuState {
+  /** A handoff opens a new chat in the thread's project, so a No project thread has none. */
+  readonly canHandOff?: boolean;
   readonly canOperate: boolean;
   /** Settle, snooze and their undo stay available until the host denies the operate scope. */
   readonly canTriage?: boolean;
@@ -128,8 +130,6 @@ export interface ThreadActionMenuState {
   readonly canShareWithGuest?: boolean;
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
-  /** Handoffs belong to a project, so a No project thread has none. */
-  readonly canCreateHandoff?: boolean;
 }
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
@@ -252,11 +252,11 @@ export function buildThreadActionMenuItems(
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
       : []),
-    ...(state.canOperate && state.canCreateHandoff
+    ...(state.canOperate && state.canHandOff
       ? [
           {
-            id: "create-handoff" as const,
-            label: resolve(msg("Create handoff")),
+            id: "hand-off" as const,
+            label: resolve(msg("Hand off to new chat")),
             icon: "message-square-plus",
           },
         ]

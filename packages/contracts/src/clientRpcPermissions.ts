@@ -86,11 +86,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.scheduledTasksRunNow]: AuthOrchestrationOperateScope,
   [WS_METHODS.scheduledTasksRotateWebhookToken]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: AuthOrchestrationOperateScope,
-  // Anyone who runs threads can draft a handoff; approving one lets it reach providers.
-  [WS_METHODS.synapseHandoffsPropose]: AuthOrchestrationOperateScope,
-  [WS_METHODS.synapseHandoffsEdit]: AuthOrchestrationOperateScope,
-  [WS_METHODS.synapseHandoffsApprove]: AuthSettingsWriteScope,
-  [WS_METHODS.synapseHandoffsRevoke]: AuthSettingsWriteScope,
+  // Drafting runs the text generation model over the thread.
+  [WS_METHODS.synapseHandoffsDraft]: AuthOrchestrationOperateScope,
   // An answer, a resume and a cancel each decide what a run's agents do next.
   [WS_METHODS.workflowsAnswer]: AuthOrchestrationOperateScope,
   [WS_METHODS.workflowsResume]: AuthOrchestrationOperateScope,

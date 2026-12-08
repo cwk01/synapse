@@ -137,8 +137,6 @@ import { ComposerBanner } from "./ComposerBanner";
 import { ComposerSurface } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
-import { ComposerHandoffPicker } from "./ComposerHandoffPicker";
-import { composerHandoffAtom, setComposerHandoff } from "~/lib/composerHandoff";
 import {
   attachmentsToReleaseOnUploadCapabilityLoss,
   composerOtherFilesForPresentation,
@@ -263,8 +261,7 @@ import { observeResize } from "~/lib/observeResize";
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
 import { m as resolveMessage } from "../../i18n/messages";
-import { BuildingIcon, PlayIcon, ReplyIcon, WaypointsIcon } from "lucide-react";
-import { useAtomValue } from "@effect/atom-react";
+import { BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { assistantCitationNavigation } from "../../lib/assistantCitationNavigation";
@@ -656,7 +653,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
-  const attachedHandoff = useAtomValue(composerHandoffAtom(composerDraftTargetKey));
   const {
     heldRequestIds,
     onDraftChange: onTypingGuardDraftChange,
@@ -2835,19 +2831,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     holdsNoAttachedContext &&
     parseCodexFeedbackCommand(composerSendState.trimmedPrompt) !== null;
   const draftRunsLocally = commandRunsLocally || feedbackRunsLocally;
-  const handoffBannerItems: readonly ComposerBannerStackItem[] = attachedHandoff
-    ? [
-        {
-          id: "synapse-handoff",
-          variant: "info",
-          icon: <WaypointsIcon />,
-          title: gt("Handoff attached: {title}", { title: attachedHandoff.title }),
-          description: attachedHandoff.text,
-          dismissLabel: gt("Remove handoff"),
-          onDismiss: () => setComposerHandoff(composerDraftTargetKey, null),
-        },
-      ]
-    : [];
   const replyBannerItems: readonly ComposerBannerStackItem[] = replyTo
     ? [
         {
@@ -2881,11 +2864,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : [];
   const bannerItems: readonly ComposerBannerStackItem[] =
     runtimeModeCeilingDenial === undefined || activePendingProgress
-      ? [...props.bannerItems, ...replyBannerItems, ...handoffBannerItems]
+      ? [...props.bannerItems, ...replyBannerItems]
       : [
           ...props.bannerItems,
           ...replyBannerItems,
-          ...handoffBannerItems,
           {
             id: "managed-runtime-mode",
             variant: "warning",
@@ -3789,14 +3771,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
     />
   ) : null;
-  const composerHandoffPicker =
-    activeProjectId !== null && canOperateThread ? (
-      <ComposerHandoffPicker
-        environmentId={environmentId}
-        projectId={activeProjectId}
-        draftKey={composerDraftTargetKey}
-      />
-    ) : null;
   return (
     <form
       ref={composerFormRef}
@@ -4228,9 +4202,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               >
                 {composerAttachButton && !dictationTakesFooter ? (
                   <div className="me-2">{composerAttachButton}</div>
-                ) : null}
-                {composerHandoffPicker && !dictationTakesFooter ? (
-                  <div className="me-2">{composerHandoffPicker}</div>
                 ) : null}
                 <div
                   data-chat-composer-actions="right"

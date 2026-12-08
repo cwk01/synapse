@@ -1712,10 +1712,6 @@ export function createServerEnvironmentAtoms<R, E>(
         return Atom.make((get) => snapshot(get)?.definition?.revision);
       },
     }),
-    synapseHandoffs: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:server:synapse-handoffs",
-      tag: WS_METHODS.synapseHandoffsList,
-    }),
     scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
@@ -1995,22 +1991,6 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:signal-process",
       tag: WS_METHODS.serverSignalProcess,
     }),
-    proposeSynapseHandoff: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:synapse-handoff:propose",
-      tag: WS_METHODS.synapseHandoffsPropose,
-    }),
-    editSynapseHandoff: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:synapse-handoff:edit",
-      tag: WS_METHODS.synapseHandoffsEdit,
-    }),
-    approveSynapseHandoff: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:synapse-handoff:approve",
-      tag: WS_METHODS.synapseHandoffsApprove,
-    }),
-    revokeSynapseHandoff: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:synapse-handoff:revoke",
-      tag: WS_METHODS.synapseHandoffsRevoke,
-    }),
     upsertScheduledTask: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:upsert",
       tag: WS_METHODS.scheduledTasksUpsert,
@@ -2108,6 +2088,10 @@ export function createServerEnvironmentAtoms<R, E>(
     checkOtlpEndpoint: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:check-otlp-endpoint",
       tag: WS_METHODS.serverCheckOtlpEndpoint,
+    }),
+    draftSynapseHandoff: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-handoff:draft",
+      tag: WS_METHODS.synapseHandoffsDraft,
     }),
     checkSecretSource: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:check-secret-source",

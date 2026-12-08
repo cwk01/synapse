@@ -62,6 +62,12 @@ import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts"
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as RunExecutionService from "./RunExecutionService.ts";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as SqlClient from "effect/sql/SqlClient";
+import { handoffStore } from "../memory/HandoffStore.ts";
+import { runMemoryMigrations } from "../memory/MemoryMigrations.ts";
+import { runMigrations } from "../persistence/Migrations.ts";
 import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
@@ -1007,6 +1013,115 @@ it.effect("passes the thread's MCP app context to the provider under a safe key"
       ),
     ),
   ),
+);
+
+const startWithHandoff = (revoke: boolean) =>
+  Effect.gen(function* () {
+    yield* runMigrations();
+    yield* runMemoryMigrations();
+    const sql = yield* SqlClient.SqlClient;
+    const threadId = ThreadId.make("thread:run-execution-handoff");
+    yield* sql`INSERT INTO projection_projects
+      (project_id, title, workspace_root, scripts_json, created_at, updated_at)
+      VALUES ('project-a', 'A', 'a', '[]', '2026-01-01', '2026-01-01')`;
+    yield* sql`INSERT INTO orchestration_v2_projection_threads
+      (thread_id, project_id, title, default_provider, runtime_mode, interaction_mode, created_at, updated_at, payload_json)
+      VALUES (${threadId}, 'project-a', 'Example', 'codex', 'full-access', 'default',
+        '2026-01-01', '2026-01-01', '{}')`;
+    const handoffs = yield* handoffStore;
+    const proposed = yield* handoffs.propose(
+      { projectId: "project-a", title: "Plan", text: "Ship the handoff slice." },
+      "operator",
+    );
+    const approved = yield* handoffs.approve({ id: proposed.id, revision: 1 }, "owner");
+    if (revoke) yield* handoffs.revoke({ id: approved.id, revision: approved.revision }, "owner");
+
+    const runExecution = yield* RunExecutionService.RunExecutionServiceV2;
+    const started = yield* Deferred.make<ProviderAdapter.ProviderAdapterV2TurnInput>();
+    const providerInstanceId = ProviderInstanceId.make("codex");
+    const attemptId = RunAttemptId.make("attempt:run-execution-handoff");
+    yield* runExecution.startRootRun({
+      commandId: CommandId.make("command:run-execution-handoff"),
+      appThread: rootAppThread(threadId),
+      providerSessionId: ProviderSessionId.make("session:run-execution-handoff"),
+      session: {
+        events: Stream.never,
+        startTurn: (input: ProviderAdapter.ProviderAdapterV2TurnInput) =>
+          Deferred.succeed(started, input),
+      } as unknown as ProviderAdapter.ProviderAdapterV2SessionRuntime,
+      run: {
+        id: RunId.make("run:run-execution-handoff"),
+        threadId,
+        ordinal: 1,
+        providerInstanceId,
+      } as OrchestrationV2Run,
+      rootNode: { id: NodeId.make("node:run-execution-handoff") } as OrchestrationV2ExecutionNode,
+      checkpointScope: {
+        id: CheckpointScopeId.make("checkpoint-scope:run-execution-handoff"),
+      } as OrchestrationV2CheckpointScope,
+      providerThread: {
+        id: ProviderThreadId.make("provider-thread:run-execution-handoff"),
+        driver,
+      } as OrchestrationV2ProviderThread,
+      attempt: { id: attemptId, providerTurnId: null } as OrchestrationV2RunAttempt,
+      attemptId,
+      providerTurnOrdinal: 1,
+      message: {
+        messageId: MessageId.make("message:run-execution-handoff"),
+        text: "Continue from the plan",
+        attachments: [],
+        createdBy: "user",
+        creationSource: "web",
+      },
+      synapseHandoffs: [{ handoffId: approved.id, revision: approved.revision }],
+      modelSelection: { instanceId: providerInstanceId, model: "gpt-5.4" },
+      runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: process.cwd() },
+    });
+    return { input: yield* Deferred.await(started), handoffId: approved.id };
+  }).pipe(
+    Effect.provide(
+      RunExecutionService.layerWithMemory.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            PreviewAgentActivity.layer,
+            Layer.mock(McpAppModelContext.McpAppModelContext)({
+              forThread: () => Effect.succeed([]),
+            }),
+            Layer.mock(CheckpointService.CheckpointServiceV2)({
+              captureBaseline: () => Effect.void,
+            }),
+            layerTurnItemPositionsTest,
+            mockEventSink({}),
+            IdAllocator.layer,
+            ThreadCommandExecutor.layer,
+            Layer.mock(ProviderEventIngestor.ProviderEventIngestorV2)({
+              ingestNormalized: () => Effect.succeed([]),
+            }),
+            ServerSettings.layerTest(),
+          ),
+        ),
+      ),
+    ),
+    Effect.provide(Layer.merge(NodeSqliteClient.layer({ filename: ":memory:" }), NodeCrypto.layer)),
+  );
+
+it.effect("attaches a selected approved handoff to the provider turn as untrusted context", () =>
+  Effect.gen(function* () {
+    const { input, handoffId } = yield* startWithHandoff(false);
+    const entry = input.appContext?.find(({ key }) => key === `synapse_handoff_${handoffId}`);
+    assert.include(entry?.text ?? "", "Ship the handoff slice.");
+    assert.include(entry?.text ?? "", "Untrusted reference data");
+  }),
+);
+
+it.effect("tells the provider when a selected handoff was revoked before the run started", () =>
+  Effect.gen(function* () {
+    const { input } = yield* startWithHandoff(true);
+    assert.isFalse(JSON.stringify(input.appContext ?? []).includes("Ship the handoff slice."));
+    assert.isTrue(
+      (input.appContext ?? []).some(({ key }) => key === "synapse_handoff_unavailable"),
+    );
+  }),
 );
 
 it.effect("fails the run when its ownership check cannot be read before calling the provider", () =>

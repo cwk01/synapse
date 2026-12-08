@@ -23,6 +23,7 @@ import {
   RunAttemptId,
   NodeId,
   ThreadId,
+  synapseHandoffSelections,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -2766,6 +2767,7 @@ export const layer: Layer.Layer<
             ? {}
             : { senderThreadId: message.senderThreadId }),
         },
+        synapseHandoffs: synapseHandoffSelections(providerMessage.context),
         modelSelection: run.modelSelection,
         runtimePolicy: resolvedRuntimePolicy,
       });

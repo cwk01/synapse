@@ -56,6 +56,10 @@ export const layer = HttpRouter.add(
     const target: Target = { scope, scopeId };
     const store = yield* memoryStore;
     yield* store.verifyTarget(target);
+    // Personal memory is deferred until a stable owner identity exists; keep old entries readable.
+    if (scope === "personal" && input.action !== "list" && input.action !== "history") {
+      return json({ error: "Personal memory is read-only for now." }, 400);
+    }
     if (input.action === "list") {
       const after = typeof input.after === "string" ? input.after.slice(0, 36) : "";
       return json({ entries: yield* store.list(target, after) });

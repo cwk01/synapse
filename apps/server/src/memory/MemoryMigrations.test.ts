@@ -24,19 +24,28 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))("Synapse memory migra
       yield* sql`INSERT INTO synapse_memory
         (id, scope, scope_id, category, topic, text, normalized, status, source, source_ref, actor, updated_at)
         VALUES ('kept', 'workspace', '', 'fact', '', 'Kept', 'kept', 'approved', 'text', '', 'owner', '2026-01-01')`;
+      yield* sql`INSERT INTO synapse_memory
+        (id, scope, scope_id, category, topic, text, normalized, status, source, source_ref, actor, updated_at)
+        VALUES ('pending', 'project', 'p', 'fact', '', 'Pending', 'pending', 'proposed', 'text', '', 'owner', '2026-01-01')`;
 
+      yield* runMemoryMigrations();
+      // Reopening runs it again; nothing changes the second time.
       yield* runMemoryMigrations();
 
       assert.deepStrictEqual(yield* upstreamHistory, migrationManifest);
       const ledger = yield* sql<{ readonly name: string }>`SELECT name FROM synapse_sql_migrations`;
       assert.deepStrictEqual(
         ledger.map(({ name }) => name),
-        ["SynapseMemory"],
+        ["SynapseMemory", "SynapseHandoffs"],
       );
-      const rows = yield* sql<{ readonly id: string }>`SELECT id FROM synapse_memory`;
+      const rows = yield* sql<{ readonly id: string; readonly status: string }>`
+        SELECT id, status FROM synapse_memory ORDER BY id`;
       assert.deepStrictEqual(
-        rows.map(({ id }) => id),
-        ["kept"],
+        rows.map(({ id, status }) => [id, status]),
+        [
+          ["kept", "approved"],
+          ["pending", "proposed"],
+        ],
       );
     }),
   );

@@ -234,6 +234,10 @@ export const memoryStore = Effect.gen(function* () {
         (m.scope = 'conversation' AND m.scope_id = t.thread_id)
       )
       WHERE t.thread_id = ${threadId} AND t.deleted_at IS NULL AND m.status = 'approved'
+        AND NOT EXISTS (
+          SELECT 1 FROM projection_projects AS p
+          WHERE p.project_id = t.project_id AND p.deleted_at IS NOT NULL
+        )
         AND (
           m.topic = '' OR NOT EXISTS (
             SELECT 1 FROM synapse_memory AS narrower

@@ -110,6 +110,10 @@ import {
   type PullRequestRef,
   WS_METHODS,
   WsRpcGroup,
+  SynapseHandoffError,
+  synapseHandoffSelections,
+  type OrchestrationMessageContext,
+  type ProjectId,
 } from "@t3tools/contracts";
 import {
   HttpRouter,
@@ -135,6 +139,7 @@ import * as ThreadLaunchService from "./orchestration-v2/ThreadLaunchService.ts"
 import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
+import { handoffStore } from "./memory/HandoffStore.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
@@ -276,6 +281,7 @@ import * as PullRequestReviewGuideService from "./pullRequest/PullRequestReviewG
 import { listLinkedPullRequestThreads } from "./pullRequest/linkedThreads.ts";
 import { pullRequestSyncKey } from "./pullRequest/pullRequestSyncKey.ts";
 import * as SqlClient from "effect/sql/SqlClient";
+import type * as SqlError from "effect/sql/SqlError";
 import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReactor.ts";
 import * as SourceControlDiscovery from "./sourceControl/SourceControlDiscovery.ts";
 import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
@@ -1510,6 +1516,41 @@ export const layerWsRpc = (
       const threadViewers = yield* ThreadViewers.ThreadViewers;
       const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
       const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
+      const handoffs = yield* handoffStore;
+      const handoffStorage = <A, E, R>(effect: Effect.Effect<A, E | SqlError.SqlError, R>) =>
+        effect.pipe(
+          Effect.catchTags({
+            SqlError: () =>
+              Effect.fail(
+                new SynapseHandoffError({
+                  reason: "unavailable",
+                  message: "Shared memory storage is unavailable.",
+                }),
+              ),
+          }),
+        );
+      // A selected handoff must still be the approved revision the user previewed, in this
+      // thread's project; run start checks again for queued turns.
+      const checkHandoffSelections = (
+        target:
+          | {
+              readonly threadId: ThreadId;
+              readonly context: OrchestrationMessageContext | undefined;
+            }
+          | {
+              readonly projectId: ProjectId;
+              readonly context: OrchestrationMessageContext | undefined;
+            }
+          | undefined,
+      ) => {
+        const selections = synapseHandoffSelections(target?.context);
+        if (target === undefined || selections.length === 0) return Effect.void;
+        return handoffStorage(
+          "threadId" in target
+            ? handoffs.resolveForThread(target.threadId, selections)
+            : handoffs.resolve(target.projectId, selections),
+        ).pipe(Effect.asVoid);
+      };
       const workflows = yield* Workflows.Workflows;
       const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
       // The service's messages are built from its own attributes, so they are safe to send.
@@ -2074,6 +2115,24 @@ export const layerWsRpc = (
               : {}),
           }).pipe(
             Effect.andThen(
+              checkHandoffSelections(
+                command.type === "message.dispatch" || command.type === "queued-run.edit"
+                  ? { threadId: command.threadId, context: command.context }
+                  : undefined,
+              ).pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new OrchestrationV2DispatchCommandError({
+                      commandId: command.commandId,
+                      commandType: command.type,
+                      message: cause.message,
+                      detail: cause.message,
+                      cause,
+                    }),
+                ),
+              ),
+            ),
+            Effect.andThen(
               startup
                 .enqueueCommand(
                   (command.type === "prepared-run.retry"
@@ -2254,49 +2313,56 @@ export const layerWsRpc = (
             Effect.andThen(
               startup
                 .enqueueCommand(
-                  threadLaunch
-                    .checkWorktreeBase({
-                      commandId: input.commandId,
-                      projectId: input.projectId,
-                      workspaceStrategy: input.workspaceStrategy,
-                    })
-                    .pipe(
-                      Effect.andThen(
-                        ThreadMessageIntake.launchThread({
+                  checkHandoffSelections({
+                    projectId: input.projectId,
+                    context: input.initialMessage?.context,
+                  }).pipe(
+                    Effect.andThen(
+                      threadLaunch
+                        .checkWorktreeBase({
                           commandId: input.commandId,
-                          ...(input.threadId === undefined ? {} : { threadId: input.threadId }),
-                          ...(input.reuseExistingThread === undefined
-                            ? {}
-                            : { reuseExistingThread: input.reuseExistingThread }),
                           projectId: input.projectId,
-                          title: input.title,
-                          ...(input.generateTitle === undefined
-                            ? {}
-                            : { generateTitle: input.generateTitle }),
-                          modelSelection: input.modelSelection,
-                          runtimeMode: input.runtimeMode,
-                          interactionMode: input.interactionMode,
                           workspaceStrategy: input.workspaceStrategy,
-                          ...(input.initialMessage === undefined
-                            ? {}
-                            : {
-                                initialMessage: {
-                                  ...(input.initialMessage.messageId === undefined
-                                    ? {}
-                                    : { messageId: input.initialMessage.messageId }),
-                                  text: input.initialMessage.text,
-                                  attachments: input.initialMessage.attachments,
-                                  ...(input.initialMessage.context === undefined
-                                    ? {}
-                                    : { context: input.initialMessage.context }),
-                                },
-                              }),
-                          createdBy: "user",
-                          creationSource: input.creationSource ?? "web",
-                        }),
-                      ),
-                      Effect.provide(intakeContext),
+                        })
+                        .pipe(
+                          Effect.andThen(
+                            ThreadMessageIntake.launchThread({
+                              commandId: input.commandId,
+                              ...(input.threadId === undefined ? {} : { threadId: input.threadId }),
+                              ...(input.reuseExistingThread === undefined
+                                ? {}
+                                : { reuseExistingThread: input.reuseExistingThread }),
+                              projectId: input.projectId,
+                              title: input.title,
+                              ...(input.generateTitle === undefined
+                                ? {}
+                                : { generateTitle: input.generateTitle }),
+                              modelSelection: input.modelSelection,
+                              runtimeMode: input.runtimeMode,
+                              interactionMode: input.interactionMode,
+                              workspaceStrategy: input.workspaceStrategy,
+                              ...(input.initialMessage === undefined
+                                ? {}
+                                : {
+                                    initialMessage: {
+                                      ...(input.initialMessage.messageId === undefined
+                                        ? {}
+                                        : { messageId: input.initialMessage.messageId }),
+                                      text: input.initialMessage.text,
+                                      attachments: input.initialMessage.attachments,
+                                      ...(input.initialMessage.context === undefined
+                                        ? {}
+                                        : { context: input.initialMessage.context }),
+                                    },
+                                  }),
+                              createdBy: "user",
+                              creationSource: input.creationSource ?? "web",
+                            }),
+                          ),
+                          Effect.provide(intakeContext),
+                        ),
                     ),
+                  ),
                 )
                 .pipe(
                   // A resumed launch is a retry of one already counted.
@@ -2322,6 +2388,13 @@ export const layerWsRpc = (
                     projection: projectThreadProjectionForWire(result.projection),
                   })),
                   Effect.catchTags({
+                    SynapseHandoffError: (cause) =>
+                      new OrchestrationV2ThreadLaunchError({
+                        commandId: input.commandId,
+                        projectId: input.projectId,
+                        message: cause.message,
+                        cause,
+                      }),
                     AttachmentClaimError: (cause) =>
                       new OrchestrationV2ThreadLaunchError({
                         commandId: input.commandId,
@@ -2444,6 +2517,18 @@ export const layerWsRpc = (
         [WS_METHODS.workflowsSaveDefinition]: (input) =>
           workflowDefinitions.save(input.name, input.source),
         [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
+        [WS_METHODS.synapseHandoffsList]: (input) =>
+          handoffStorage(handoffs.list(input.projectId)).pipe(
+            Effect.map((list) => ({ handoffs: list })),
+          ),
+        [WS_METHODS.synapseHandoffsPropose]: (input) =>
+          handoffStorage(handoffs.propose(input, currentSessionId)),
+        [WS_METHODS.synapseHandoffsEdit]: (input) =>
+          handoffStorage(handoffs.edit(input, currentSessionId)),
+        [WS_METHODS.synapseHandoffsApprove]: (input) =>
+          handoffStorage(handoffs.approve(input, currentSessionId)),
+        [WS_METHODS.synapseHandoffsRevoke]: (input) =>
+          handoffStorage(handoffs.revoke(input, currentSessionId)),
         [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
           scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
         [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),

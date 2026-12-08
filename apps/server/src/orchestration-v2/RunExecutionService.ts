@@ -3,6 +3,7 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   isDelegatedAppThread,
   isOrchestrationV2WorkActive,
+  type SynapseHandoffSelection,
   CommandId,
   type EventId,
   type ModelSelection,
@@ -35,6 +36,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -42,6 +44,7 @@ import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
+import { handoffContext, handoffStore } from "../memory/HandoffStore.ts";
 import { memoryStore } from "../memory/MemoryStore.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
@@ -690,6 +693,8 @@ export interface RunExecutionServiceV2StartRootRunInput {
     ProviderAdapter.ProviderAdapterV2Error
   >;
   readonly message: ProviderAdapter.ProviderAdapterV2TurnMessage;
+  /** Approved Synapse handoffs the user attached to this message; resolved again here. */
+  readonly synapseHandoffs?: ReadonlyArray<SynapseHandoffSelection>;
   readonly modelSelection: ModelSelection;
   readonly runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
 }
@@ -2297,18 +2302,49 @@ export const layer: Layer.Layer<
           input.run.threadId,
         );
         const driver = input.providerThread.driver;
-        const sharedMemory =
+        const usesSharedMemory =
           memoryDatabase !== undefined &&
           (driver === "codex" || driver === "claudeAgent") &&
           !isDelegatedAppThread(input.appThread) &&
-          !input.message.text.trimStart().startsWith("/")
-            ? yield* memoryStore.pipe(
-                Effect.flatMap((store) => store.forTurn(input.run.threadId, input.message.text)),
+          !input.message.text.trimStart().startsWith("/");
+        const memoryFailure = (operation: string) => (cause: unknown) =>
+          Effect.logWarning("Synapse shared memory unavailable for this turn", {
+            operation,
+            threadId: input.run.threadId,
+            runId: input.run.id,
+            driver,
+            // Only the error's tag: messages can quote the memory text being read.
+            error: Predicate.hasProperty(cause, "_tag") ? String(cause._tag) : "unknown",
+          });
+        const sharedMemory = usesSharedMemory
+          ? yield* memoryStore.pipe(
+              Effect.flatMap((store) => store.forTurn(input.run.threadId, input.message.text)),
+              Effect.provideService(SqlClient.SqlClient, memoryDatabase),
+              Effect.tapError(memoryFailure("retrieve")),
+              Effect.orElseSucceed(() => []),
+            )
+          : [];
+        const handoffSelections = input.synapseHandoffs ?? [];
+        const handoffs =
+          usesSharedMemory && handoffSelections.length > 0
+            ? yield* handoffStore.pipe(
+                Effect.flatMap((store) =>
+                  store.resolveForThread(input.run.threadId, handoffSelections),
+                ),
+                Effect.map((resolved) => resolved.map(handoffContext)),
                 Effect.provideService(SqlClient.SqlClient, memoryDatabase),
-                Effect.orElseSucceed(() => []),
+                Effect.tapError(memoryFailure("attach-handoff")),
+                // Revoked between send and start: say so rather than silently answer without it.
+                Effect.orElseSucceed(() => [
+                  {
+                    key: "synapse_handoff_unavailable",
+                    updatedAt: "1970-01-01T00:00:00.000Z",
+                    text: "The user attached a Synapse handoff to this message, but it was revoked or changed before the turn started, so it is not included. Tell the user it was unavailable if it matters to the request.",
+                  },
+                ]),
               )
             : [];
-        const appContext = [...mcpContext, ...sharedMemory];
+        const appContext = [...mcpContext, ...sharedMemory, ...handoffs];
         const turnInput = {
           appThread: input.appThread,
           threadId: input.run.threadId,

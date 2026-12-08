@@ -24,6 +24,7 @@ export type ThreadActionMenuId =
   | "regenerate-title"
   | "mark-unread"
   | "share-guest"
+  | "create-handoff"
   | "copy"
   | "copy-path"
   | "copy-branch"
@@ -127,6 +128,8 @@ export interface ThreadActionMenuState {
   readonly canShareWithGuest?: boolean;
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
+  /** Handoffs belong to a project, so a No project thread has none. */
+  readonly canCreateHandoff?: boolean;
 }
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
@@ -248,6 +251,15 @@ export function buildThreadActionMenuItems(
       : []),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
+      : []),
+    ...(state.canOperate && state.canCreateHandoff
+      ? [
+          {
+            id: "create-handoff" as const,
+            label: resolve(msg("Create handoff")),
+            icon: "message-square-plus",
+          },
+        ]
       : []),
     ...(state.projectFilter
       ? [

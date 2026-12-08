@@ -1712,6 +1712,10 @@ export function createServerEnvironmentAtoms<R, E>(
         return Atom.make((get) => snapshot(get)?.definition?.revision);
       },
     }),
+    synapseHandoffs: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:synapse-handoffs",
+      tag: WS_METHODS.synapseHandoffsList,
+    }),
     scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
@@ -1990,6 +1994,22 @@ export function createServerEnvironmentAtoms<R, E>(
     signalProcess: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:signal-process",
       tag: WS_METHODS.serverSignalProcess,
+    }),
+    proposeSynapseHandoff: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-handoff:propose",
+      tag: WS_METHODS.synapseHandoffsPropose,
+    }),
+    editSynapseHandoff: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-handoff:edit",
+      tag: WS_METHODS.synapseHandoffsEdit,
+    }),
+    approveSynapseHandoff: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-handoff:approve",
+      tag: WS_METHODS.synapseHandoffsApprove,
+    }),
+    revokeSynapseHandoff: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:synapse-handoff:revoke",
+      tag: WS_METHODS.synapseHandoffsRevoke,
     }),
     upsertScheduledTask: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:upsert",

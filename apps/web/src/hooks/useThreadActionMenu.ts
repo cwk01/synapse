@@ -2,6 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/CustomSnoozeDialog";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
+import { openCreateHandoffDialog } from "../components/chat/handoffDialogState";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -153,6 +154,7 @@ export function useThreadActionMenu(input: {
       snoozePresets,
       canShareWithGuest,
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+      canCreateHandoff: thread.projectId != null,
     });
     const run = async (action: ThreadActionMenuId) => {
       const api = readLocalApi();
@@ -273,6 +275,9 @@ export function useThreadActionMenu(input: {
           return;
         case "share-guest":
           openGuestShareDialog(threadRef);
+          return;
+        case "create-handoff":
+          openCreateHandoffDialog(threadRef);
           return;
         case "turn-into-project": {
           const result = await turnThreadIntoProject(threadRef);

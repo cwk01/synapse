@@ -3,6 +3,7 @@ import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import Migration0001 from "./Migrations/1_SynapseMemory.ts";
+import Migration0002 from "./Migrations/2_SynapseHandoffs.ts";
 
 // Upstream's migrator skips every id at or below the highest recorded one, so Synapse keeps its own
 // ledger instead of claiming ids in upstream's sequence.
@@ -19,7 +20,10 @@ export const runMemoryMigrations = Effect.fn("SynapseMemory.runMigrations")(func
       WHERE migration_id = 121 AND name = 'SynapseMemory'`;
   }
   return yield* run({
-    loader: Migrator.fromRecord({ "1_SynapseMemory": Migration0001 }),
+    loader: Migrator.fromRecord({
+      "1_SynapseMemory": Migration0001,
+      "2_SynapseHandoffs": Migration0002,
+    }),
     table: "synapse_sql_migrations",
   });
 });

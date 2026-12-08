@@ -50,7 +50,7 @@ export function SharedMemorySettings() {
   const primaryId = usePrimaryEnvironmentId();
   const projects = useProjects();
   const threads = useThreadShells();
-  const [scope, setScope] = useState("workspace");
+  const [scope, setScope] = useState("project");
   const [scopeId, setScopeId] = useState("");
   const [format, setFormat] = useState("text");
   const [category, setCategory] = useState("fact");
@@ -124,8 +124,8 @@ export function SharedMemorySettings() {
                 resetTarget();
               }}
             >
-              <option value="workspace">{gt("Workspace")}</option>
-              <option value="personal">{gt("Personal (this session)")}</option>
+              <option value="workspace">{gt("All projects in this environment")}</option>
+              <option value="personal">{gt("Personal (read-only)")}</option>
               <option value="project">{gt("Project")}</option>
               <option value="conversation">{gt("Conversation")}</option>
             </select>

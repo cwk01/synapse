@@ -461,6 +461,15 @@ import {
   ScheduledTaskUpsertInput,
   ScheduledTaskMutationResult,
 } from "./scheduledTask.ts";
+import {
+  SynapseHandoff,
+  SynapseHandoffEditInput,
+  SynapseHandoffError,
+  SynapseHandoffListInput,
+  SynapseHandoffListResult,
+  SynapseHandoffProposeInput,
+  SynapseHandoffReviewInput,
+} from "./synapseHandoff.ts";
 import { SecretRequestAnswerInput, SecretRequestError } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
 import {
@@ -654,6 +663,12 @@ export const WS_METHODS = {
   workflowsGetDefinition: "workflows.getDefinition",
   workflowsSaveDefinition: "workflows.saveDefinition",
   workflowsDeleteDefinition: "workflows.deleteDefinition",
+
+  synapseHandoffsList: "synapseHandoffs.list",
+  synapseHandoffsPropose: "synapseHandoffs.propose",
+  synapseHandoffsEdit: "synapseHandoffs.edit",
+  synapseHandoffsApprove: "synapseHandoffs.approve",
+  synapseHandoffsRevoke: "synapseHandoffs.revoke",
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   scheduledTasksUpsert: "scheduledTasks.upsert",
@@ -2424,6 +2439,36 @@ const WsScheduledTasksUpsertRpc = Rpc.make(WS_METHODS.scheduledTasksUpsert, {
   error: Schema.Union([ScheduledTaskError, EnvironmentAuthorizationError]),
 });
 
+const WsSynapseHandoffsListRpc = Rpc.make(WS_METHODS.synapseHandoffsList, {
+  payload: SynapseHandoffListInput,
+  success: SynapseHandoffListResult,
+  error: Schema.Union([SynapseHandoffError, EnvironmentAuthorizationError]),
+});
+
+const WsSynapseHandoffsProposeRpc = Rpc.make(WS_METHODS.synapseHandoffsPropose, {
+  payload: SynapseHandoffProposeInput,
+  success: SynapseHandoff,
+  error: Schema.Union([SynapseHandoffError, EnvironmentAuthorizationError]),
+});
+
+const WsSynapseHandoffsEditRpc = Rpc.make(WS_METHODS.synapseHandoffsEdit, {
+  payload: SynapseHandoffEditInput,
+  success: SynapseHandoff,
+  error: Schema.Union([SynapseHandoffError, EnvironmentAuthorizationError]),
+});
+
+const WsSynapseHandoffsApproveRpc = Rpc.make(WS_METHODS.synapseHandoffsApprove, {
+  payload: SynapseHandoffReviewInput,
+  success: SynapseHandoff,
+  error: Schema.Union([SynapseHandoffError, EnvironmentAuthorizationError]),
+});
+
+const WsSynapseHandoffsRevokeRpc = Rpc.make(WS_METHODS.synapseHandoffsRevoke, {
+  payload: SynapseHandoffReviewInput,
+  success: SynapseHandoff,
+  error: Schema.Union([SynapseHandoffError, EnvironmentAuthorizationError]),
+});
+
 const WsScheduledTasksSetEnabledRpc = Rpc.make(WS_METHODS.scheduledTasksSetEnabled, {
   payload: ScheduledTaskSetEnabledInput,
   success: ScheduledTaskMutationResult,
@@ -2599,6 +2644,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkflowsDeleteDefinitionRpc,
   WsScheduledTasksSubscribeRpc,
   WsScheduledTasksUpsertRpc,
+  WsSynapseHandoffsListRpc,
+  WsSynapseHandoffsProposeRpc,
+  WsSynapseHandoffsEditRpc,
+  WsSynapseHandoffsApproveRpc,
+  WsSynapseHandoffsRevokeRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,
   WsScheduledTasksRunNowRpc,

@@ -54,6 +54,15 @@ describe("RPC authorization scopes", () => {
     }
   });
 
+  it("lets thread operators propose Synapse handoffs but only settings writers approve them", () => {
+    for (const method of [WS_METHODS.synapseHandoffsPropose, WS_METHODS.synapseHandoffsEdit]) {
+      expect(requiredScopeForRpcMethod(method)).toBe(AuthOrchestrationOperateScope);
+    }
+    for (const method of [WS_METHODS.synapseHandoffsApprove, WS_METHODS.synapseHandoffsRevoke]) {
+      expect(requiredScopeForRpcMethod(method)).toBe(AuthSettingsWriteScope);
+    }
+  });
+
   it("lets only a session that operates threads approve sending a feedback report", () => {
     // Guest links have no RPC session, and read-only sessions lack this scope.
     expect(requiredScopeForRpcMethod(WS_METHODS.agentFeedbackAnswerRequest)).toBe(

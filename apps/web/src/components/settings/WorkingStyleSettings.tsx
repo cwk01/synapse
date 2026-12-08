@@ -2,6 +2,7 @@ import {
   cleanWorkingStyleImport,
   looksLikeCredential,
   SYNAPSE_WORKING_STYLE_MAX_LENGTH,
+  WORKING_STYLE_EXPORT_PROMPT,
 } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
@@ -11,6 +12,7 @@ import {
   usePrimarySettingsAvailable,
   useUpdatePrimarySettings,
 } from "../../hooks/useSettings";
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { requestMemory } from "./SharedMemorySettings";
@@ -130,6 +132,7 @@ function WorkingStyleEditor({ saved }: { saved: string }) {
   const [importing, setImporting] = useState(false);
   const [source, setSource] = useState("");
   const [imported, setImported] = useState<Imported>();
+  const { copyToClipboard, isCopied } = useCopyToClipboard();
 
   const text = draft.trim();
   const tooLong = text.length > SYNAPSE_WORKING_STYLE_MAX_LENGTH;
@@ -210,10 +213,19 @@ function WorkingStyleEditor({ saved }: { saved: string }) {
             <>
               <p className="text-xs text-muted-foreground">
                 <T>
-                  Paste your preferences or memory from Claude, or upload a Markdown or text file
-                  such as preferences.md.
+                  Copy the export prompt, send it in ChatGPT or Claude, then upload the file it
+                  makes or paste its text here.
                 </T>
               </p>
+              <div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => copyToClipboard(WORKING_STYLE_EXPORT_PROMPT, undefined)}
+                >
+                  {isCopied ? <T>Copied</T> : <T>Copy export prompt</T>}
+                </Button>
+              </div>
               <Textarea
                 aria-label={gt("Text to import")}
                 rows={8}

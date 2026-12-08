@@ -5746,5 +5746,12 @@
   "5d9bc70d1cb3b596": "{count} 台のマシンでディスクの空き容量がほとんどありません",
   "7bb6d3c4fe5cea0f": "{count} 台のマシンが過負荷です",
   "b48a4b390016a4f0": "メモリがエージェントの動作を遅くしている中で {usage} を使用しています。停止すると他のエージェントが楽になります。",
-  "0d23483df1d6fc87": "このマシンが過負荷の中で {usage} を使用しています。停止すると他のエージェントが楽になります。"
+  "0d23483df1d6fc87": "このマシンが過負荷の中で {usage} を使用しています。停止すると他のエージェントが楽になります。",
+  "0dacfa40a5cba9c0": "Something went wrong.",
+  "724baefb1716842b": "MCP servers",
+  "d061d597f00d9c3d": "Refresh MCP servers",
+  "9af286baa6df13cb": "Show MCP servers",
+  "2e96f3158ae3c5d4": "Servers here reach both Claude and Codex. Add new ones on web or desktop.",
+  "b1a2f9a84a332fae": "Runs a local command",
+  "4e5743dd505a036a": "No MCP servers yet."
 }

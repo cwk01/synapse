@@ -13165,7 +13165,6 @@
   ],
   "363ac1c2199dca29": "Use this text",
   "1bc84f8da6807ad4": "Back",
-  "f8089b3fd7966d89": "Paste your preferences or memory from Claude, or upload a Markdown or text file such as preferences.md.",
   "63f4cd0c53297dd6": "Preview",
   "259697bd9133cf96": "Import from Claude",
   "5c4ef8fc3adffc8c": "Clear",
@@ -13189,5 +13188,27 @@
   "eedcb52612a62c97": "Show changes from chats",
   "cd982aea4124ec4e": "No chat has changed your working style yet.",
   "eb2762ced90b31fa": "Undone",
-  "f510356291976f4f": "Undo"
+  "f510356291976f4f": "Undo",
+  "724baefb1716842b": "MCP servers",
+  "b1a2f9a84a332fae": "Runs a local command",
+  "a02233e116c4554d": "token saved",
+  "f3141415600f140e": "Server name",
+  "cd2712686f3ca879": "Server address",
+  "8f6976097de6cd25": "Access token (optional)",
+  "cfab75e4617ac693": "Add a server once and both Claude and Codex can use it in new chats. Synapse writes it into each provider's own config file and keeps a backup of the old file.",
+  "297265ce83a4f687": "Refresh list",
+  "c9169a974f8fac07": "Show servers",
+  "4e5743dd505a036a": "No MCP servers yet.",
+  "1bda8e72131301a7": "Leave the token empty for servers that sign you in, such as the CWK5 portal. A token you enter is saved in plain text in the providers' config files on this server.",
+  "7bdc89cbd7a7e966": "Add for Claude and Codex",
+  "a30a619ef820f982": [
+    "Config files: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "90d3cc61862bbe52": "Copy the export prompt, send it in ChatGPT or Claude, then upload the file it makes or paste its text here.",
+  "7b4a3badcc4ca0ba": "Copy export prompt"
 }

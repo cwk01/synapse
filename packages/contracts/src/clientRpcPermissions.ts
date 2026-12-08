@@ -88,6 +88,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: AuthOrchestrationOperateScope,
   // Drafting runs the text generation model over the thread.
   [WS_METHODS.synapseHandoffsDraft]: AuthOrchestrationOperateScope,
+  // MCP servers give every Claude and Codex chat new tools, and the list shows their addresses.
+  [WS_METHODS.synapseMcpServersList]: AuthProvidersManageScope,
+  [WS_METHODS.synapseMcpServersAdd]: AuthProvidersManageScope,
+  [WS_METHODS.synapseMcpServersRemove]: AuthProvidersManageScope,
   // An answer, a resume and a cancel each decide what a run's agents do next.
   [WS_METHODS.workflowsAnswer]: AuthOrchestrationOperateScope,
   [WS_METHODS.workflowsResume]: AuthOrchestrationOperateScope,

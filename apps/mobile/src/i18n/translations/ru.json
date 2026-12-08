@@ -5849,5 +5849,12 @@
   "5d9bc70d1cb3b596": "{count, plural, one {На {count} машине почти закончилось место на диске} other {На {count} машинах почти закончилось место на диске}}",
   "7bb6d3c4fe5cea0f": "{count, plural, one {{count} машина перегружена} few {{count} машины перегружены} many {{count} машин перегружены} other {{count} машины перегружены}}",
   "b48a4b390016a4f0": "Использует {usage}, пока память замедляет агентов. Его остановка поможет остальным.",
-  "0d23483df1d6fc87": "Использует {usage}, пока эта машина перегружена. Его остановка поможет остальным."
+  "0d23483df1d6fc87": "Использует {usage}, пока эта машина перегружена. Его остановка поможет остальным.",
+  "0dacfa40a5cba9c0": "Something went wrong.",
+  "724baefb1716842b": "MCP servers",
+  "d061d597f00d9c3d": "Refresh MCP servers",
+  "9af286baa6df13cb": "Show MCP servers",
+  "2e96f3158ae3c5d4": "Servers here reach both Claude and Codex. Add new ones on web or desktop.",
+  "b1a2f9a84a332fae": "Runs a local command",
+  "4e5743dd505a036a": "No MCP servers yet."
 }

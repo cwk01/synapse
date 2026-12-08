@@ -38,3 +38,12 @@ export function cleanWorkingStyleImport(source: string) {
     .trim();
   return { text, droppedCredentials, droppedContacts };
 }
+
+/** For the user to paste into ChatGPT or Claude; it stays English because a model reads it. */
+export const WORKING_STYLE_EXPORT_PROMPT = `Write down how I want you to work and write, from your memory of me and my custom instructions, as a Markdown file named working-style.md that I can download.
+
+Include my working habits and how I give instructions, writing rules (tone, formatting, punctuation, banned words and phrases), coding and git rules, UI and design preferences, and anything else I asked you to always or never do.
+
+Write each rule as one short bullet in the second person, such as "- Write plainly.", grouped under sentence case headings. Leave out facts about my life, the people and companies I work with, contact details, addresses, passwords, keys and tokens. Keep it under 3,500 characters.
+
+If you can't create a file, put the whole thing in one Markdown code block so I can copy it.`;

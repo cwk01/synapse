@@ -117,6 +117,7 @@ import {
   durationToSeconds,
   PROVIDER_HEALTH_INTERVAL_STEP_SECONDS,
 } from "./SettingsPanels.logic";
+import { McpServersSettings } from "./McpServersSettings";
 import {
   PolicyTooltip,
   SettingResetButton,
@@ -1165,6 +1166,8 @@ export function EnvironmentProviderSettings({
           readOnly={readOnly}
         />
       ) : null}
+
+      {readOnly ? null : <McpServersSettings environmentId={environmentId} />}
 
       <SettingsSection title={gt("Advanced")}>
         <SettingsRow
